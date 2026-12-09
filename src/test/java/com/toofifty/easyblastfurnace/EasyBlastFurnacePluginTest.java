@@ -18,6 +18,7 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.ObjectID;
 import net.runelite.api.events.*;
 import net.runelite.api.widgets.Widget;
+import net.runelite.client.config.ChatColorConfig;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.events.OverlayMenuClicked;
@@ -70,6 +71,10 @@ public class EasyBlastFurnacePluginTest {
 
     @Mock
     @Bind
+    private ChatColorConfig chatColorConfig;
+
+    @Mock
+    @Bind
     private ConfigManager configManager;
 
     @Mock
@@ -84,6 +89,7 @@ public class EasyBlastFurnacePluginTest {
     private final ItemContainer inventoryContainer = mock(ItemContainer.class);
     private final ItemContainer equipmentContainer = mock(ItemContainer.class);
     private final Player localPlayer = mock(Player.class);
+    private final NPC furnaceDwarf = mock(NPC.class);
     private final Widget bankWidget = mock(Widget.class);
     private final VarbitChanged blastFurnaceChange = new VarbitChanged();
 	private final ItemContainerChanged event = new ItemContainerChanged(InventoryID.INV, inventoryContainer);
@@ -103,7 +109,6 @@ public class EasyBlastFurnacePluginTest {
 
         GameObjectSpawned gameObjectSpawned = new GameObjectSpawned();
         gameObjectSpawned.setGameObject(patchObject);
-        when(client.getWorld()).thenReturn(358);
         when(patchObject.getId()).thenReturn(ObjectID.BLAST_BANK_CHEST);
         easyBlastFurnacePlugin.onGameObjectSpawned(gameObjectSpawned);
         gameObjectSpawned.setGameObject(patchObject);
@@ -112,6 +117,8 @@ public class EasyBlastFurnacePluginTest {
         gameObjectSpawned.setGameObject(patchObject);
         when(patchObject.getId()).thenReturn(ObjectID.BLAST_FURNACE_ORE_DISPENSER_EMPTY);
         easyBlastFurnacePlugin.onGameObjectSpawned(gameObjectSpawned);
+        when(furnaceDwarf.getName()).thenReturn("Pumpy");
+        easyBlastFurnacePlugin.onNpcSpawned(new NpcSpawned(furnaceDwarf));
 
         when(client.getItemContainer(InventoryID.BANK)).thenReturn(bankContainer);
         when(client.getItemContainer(InventoryID.INV)).thenReturn(inventoryContainer);
@@ -492,6 +499,52 @@ public class EasyBlastFurnacePluginTest {
         );
     }
 
+    @Test
+    public void noStepsOnWorldWithoutFurnaceDwarves()
+    {
+        hopToWorldWithoutFurnaceDwarves();
+        withdrawSilverOre();
+
+        assertFalse(state.getPlayer().isOnBlastFurnaceWorld());
+        assertEquals(Strings.SILVER, methodHandler.getMethod().getName());
+        assertNull(methodHandler.getSteps());
+    }
+
+    @Test
+    public void stepsAppearWhenFurnaceDwarvesSpawn()
+    {
+        hopToWorldWithoutFurnaceDwarves();
+        withdrawSilverOre();
+        assertNull(methodHandler.getSteps());
+
+        easyBlastFurnacePlugin.onNpcSpawned(new NpcSpawned(furnaceDwarf));
+        assertTrue(state.getPlayer().isOnBlastFurnaceWorld());
+        assertStepTooltip(Strings.DEPOSIT_BARS_AND_ORES);
+    }
+
+    @Test
+    public void enableOnAllWorldsWorksWithoutFurnaceDwarves()
+    {
+        hopToWorldWithoutFurnaceDwarves();
+        when(easyBlastFurnaceConfig.enableOnAllWorlds()).thenReturn(true);
+        withdrawSilverOre();
+
+        assertTrue(state.getPlayer().isOnBlastFurnaceWorld());
+        assertStepTooltip(Strings.DEPOSIT_BARS_AND_ORES);
+    }
+
+    @Test
+    public void otherNpcsAreNotFurnaceDwarves()
+    {
+        hopToWorldWithoutFurnaceDwarves();
+
+        NPC ordan = mock(NPC.class);
+        when(ordan.getName()).thenReturn("Ordan");
+        easyBlastFurnacePlugin.onNpcSpawned(new NpcSpawned(ordan));
+
+        assertFalse(state.getPlayer().isOnBlastFurnaceWorld());
+    }
+
     private void goldMethodTickPerfect()
     {
 		setInventoryItems(new Item[]{new Item(ItemID.GOLD_ORE, 1)});
@@ -768,6 +821,26 @@ public class EasyBlastFurnacePluginTest {
         OverlayMenuEntry entry = new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY, InstructionOverlay.RESET_ACTION, null);
         OverlayMenuClicked overlayMenuClickedEvent = new OverlayMenuClicked(entry, instructionOverlay);
         easyBlastFurnacePlugin.onOverlayMenuClicked(overlayMenuClickedEvent);
+    }
+
+    private void hopToWorldWithoutFurnaceDwarves()
+    {
+        GameStateChanged hopping = new GameStateChanged();
+        hopping.setGameState(GameState.HOPPING);
+        easyBlastFurnacePlugin.onGameStateChanged(hopping);
+        assertFalse(state.getPlayer().isOnBlastFurnaceWorld());
+
+        GameObjectSpawned conveyorBelt = new GameObjectSpawned();
+        conveyorBelt.setGameObject(patchObject);
+        when(patchObject.getId()).thenReturn(ObjectID.BLAST_FURNACE_CONVEYER_BELT_CLICKABLE);
+        easyBlastFurnacePlugin.onGameObjectSpawned(conveyorBelt);
+        assertTrue(easyBlastFurnacePlugin.isEnabled());
+    }
+
+    private void withdrawSilverOre()
+    {
+        setInventoryItems(new Item[]{new Item(ItemID.SILVER_ORE, 1)});
+        setInventoryCount(ItemID.SILVER_ORE, 1);
     }
 
 	private void silverMethodTickPerfect()

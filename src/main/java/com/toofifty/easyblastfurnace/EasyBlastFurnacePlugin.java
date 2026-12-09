@@ -129,6 +129,7 @@ public class EasyBlastFurnacePlugin extends Plugin
     {
         statistics.clear();
         methodHandler.clear();
+        state.getPlayer().setFurnaceDwarvesSeen(false);
 
         overlayManager.remove(instructionOverlay);
         overlayManager.remove(statisticsOverlay);
@@ -171,13 +172,29 @@ public class EasyBlastFurnacePlugin extends Plugin
     }
 
     @Subscribe
+    public void onNpcSpawned(NpcSpawned event)
+    {
+        if (!state.getPlayer().isFurnaceDwarf(event.getNpc())) return;
+
+        state.getPlayer().setFurnaceDwarvesSeen(true);
+        if (isEnabled) methodHandler.next();
+    }
+
+    @Subscribe
     public void onGameStateChanged(GameStateChanged event)
     {
+        if (isLeavingWorld(event.getGameState())) state.getPlayer().setFurnaceDwarvesSeen(false);
+
         if (event.getGameState() != GameState.LOGGED_IN) {
             if (config.clearMethodOnLogout()) methodHandler.clear();
             if (config.clearStatisticsOnLogout()) statistics.clear();
             isEnabled = false;
         }
+    }
+
+    private static boolean isLeavingWorld(GameState gameState)
+    {
+        return gameState == GameState.HOPPING || gameState == GameState.LOGIN_SCREEN;
     }
 
     @Subscribe
