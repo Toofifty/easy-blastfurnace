@@ -113,6 +113,18 @@ public interface EasyBlastFurnaceConfig extends Config
         return Color.CYAN;
     }
 
+    @ConfigItem(
+        position = 8,
+        keyName = "enableOnAllWorlds",
+        name = "Enable on all worlds",
+        description = "Show instructions on any world, not just Blast Furnace worlds where dwarves run the furnace. Ore is only smelted if someone operates the furnace.",
+        section = guidanceOverlays
+    )
+    default boolean enableOnAllWorlds()
+    {
+        return false;
+    }
+
     @ConfigSection(
         name = "Coal bag overlay",
         description = "Configure coal bag overlay",

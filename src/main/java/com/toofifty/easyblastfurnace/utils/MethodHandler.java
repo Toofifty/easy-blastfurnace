@@ -31,7 +31,10 @@ public class MethodHandler
     public void next()
     {
         if (method == null) return;
-        if (!state.getPlayer().isOnBlastFurnaceWorld()) return;
+        if (!state.getPlayer().isOnBlastFurnaceWorld()) {
+            steps = null;
+            return;
+        }
         ItemStepOverlay.currentWidgetItem = null;
 
         steps = drinkPotionMethod.next(state);

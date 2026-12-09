@@ -55,15 +55,20 @@ public class InstructionOverlay extends OverlayPanel
         MethodStep[] steps = methodHandler.getSteps();
         int index = 0;
 
+        if (method != null && !state.getPlayer().isOnBlastFurnaceWorld()) {
+            panelComponent.getChildren().add(TitleComponent.builder().text("Easy Blast Furnace").build());
+            panelComponent.getChildren().add(LineComponent.builder().left(method.getName()).leftColor(config.itemOverlayColor()).build());
+            panelComponent.getChildren().add(LineComponent.builder().left("You need to be on a Blast Furnace themed world to use this plugin.").leftColor(TOOLTIP_COLOR).build());
+            return super.render(graphics);
+        }
+
         if (steps == null) return null;
 
         for (MethodStep step : steps) {
             String methodName = method != null ? method.getName() : "No method selected";
-            String tooltip = state.getPlayer().isOnBlastFurnaceWorld()
-                    ? (step != null
+            String tooltip = step != null
                     ? step.getTooltip()
-                    : "Withdraw an ore from the bank to start. You can start a hybrid method by also withdrawing gold ore.")
-                    : "You need to be on a Blast Furnace themed world to use this plugin.";
+                    : "Withdraw an ore from the bank to start. You can start a hybrid method by also withdrawing gold ore.";
 
             if (index == 0) {
                 panelComponent.getChildren().add(TitleComponent.builder().text("Easy Blast Furnace").build());
